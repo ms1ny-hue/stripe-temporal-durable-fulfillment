@@ -71,3 +71,8 @@ For scale, store the outbox in a shared production datastore, add delivery claim
 - [Stripe webhook signature verification](https://docs.stripe.com/webhooks/signature)
 
 Independent MIT-licensed educational software by Agentic Finance HQ. Stripe and Temporal are technology names, not endorsements.
+
+## Related implementation guides
+
+- [Durable Stripe agent workflows with Temporal](https://agenticfinancehq.com/resources/build-notes#durable-stripe-agent-workflows-with-temporal)
+- [Queue-based webhook ingestion and replay](https://agenticfinancehq.com/resources/build-notes#resilient-stripe-webhook-ingestion-queue-replay)
