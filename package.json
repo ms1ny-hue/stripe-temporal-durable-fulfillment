@@ -1,0 +1,36 @@
+{
+  "name": "stripe-temporal-durable-fulfillment",
+  "version": "1.0.0",
+  "description": "Temporal durable order fulfillment with Stripe sandbox verification and retry-safe outbox",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs",
+    "test": "test"
+  },
+  "scripts": {
+    "test": "node --import tsx --test test/*.test.ts",
+    "worker": "tsx src/worker.ts",
+    "demo": "tsx src/demo.ts",
+    "gateway": "tsx src/gateway.ts",
+    "check": "tsc --noEmit"
+  },
+  "keywords": [],
+  "author": "Agentic Technologies LLC",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "dependencies": {
+    "@temporalio/client": "1.28.0",
+    "@temporalio/worker": "1.28.0",
+    "@temporalio/workflow": "1.28.0",
+    "stripe": "23.4.0"
+  },
+  "devDependencies": {
+    "@temporalio/testing": "1.28.0",
+    "@types/node": "26.6.12",
+    "tsx": "4.23.16",
+    "typescript": "7.1.2"
+  }
+}

@@ -1,0 +1,566 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      name="description"
+      content="Explore durable payment fulfillment with delayed events, positive approval and retry-safe dispatch."
+    />
+    <title>Durable fulfillment | Stripe + Temporal</title>
+    <style>
+      :root {
+        font-family:
+          system-ui,
+          -apple-system,
+          sans-serif;
+        color: #132a3a;
+        background: #ecf2f4;
+        line-height: 1.5;
+        --ink: #142e3e;
+        --teal: #167c67;
+        --line: #cddcdf;
+        --muted: #506b76;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+      }
+      main {
+        max-width: 1160px;
+        margin: auto;
+        padding: 25px;
+      }
+      header {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        align-items: center;
+        color: #42616b;
+        font-size: 12px;
+        font-weight: 800;
+        letter-spacing: 0.09em;
+      }
+      .hero {
+        margin: 18px 0;
+        background: linear-gradient(130deg, #152c40, #275c65);
+        padding: 34px;
+        border-radius: 20px;
+        color: #fff;
+      }
+      .hero p {
+        color: #dfedee;
+        max-width: 750px;
+        margin: 0;
+      }
+      .hero h1 {
+        font-size: clamp(33px, 5vw, 58px);
+        line-height: 1.06;
+        letter-spacing: -0.045em;
+        margin: 10px 0;
+      }
+      .hero h1 span {
+        color: #a6f2cb;
+      }
+      .hero .kicker {
+        color: #a6e1d4;
+        font-size: 12px;
+        font-weight: 800;
+        letter-spacing: 0.11em;
+      }
+      .tabs {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+        margin-top: 18px;
+      }
+      .tabs button {
+        background: #fff;
+        color: var(--ink);
+        text-align: left;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 14px;
+      }
+      .tabs button.selected {
+        border: 2px solid var(--teal);
+        background: #e0f3ec;
+        padding: 13px;
+      }
+      .tabs b {
+        display: block;
+        font-size: 16px;
+      }
+      .tabs small {
+        font-weight: 500;
+        color: var(--muted);
+      }
+      button {
+        font: inherit;
+        font-weight: 700;
+        cursor: pointer;
+        border: 0;
+        border-radius: 8px;
+        padding: 10px 12px;
+        color: #fff;
+        background: var(--teal);
+      }
+      button:disabled {
+        opacity: 0.46;
+        cursor: not-allowed;
+      }
+      button:focus-visible,
+      a:focus-visible {
+        outline: 3px solid #e6a735;
+        outline-offset: 3px;
+      }
+      .metrics {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 10px;
+        margin: 18px 0;
+      }
+      .metric {
+        background: #fff;
+        border: 1px solid var(--line);
+        padding: 15px;
+        border-radius: 10px;
+      }
+      .metric small {
+        color: var(--muted);
+        font-weight: 650;
+      }
+      .metric strong {
+        display: block;
+        font-size: 20px;
+        margin-top: 5px;
+        line-height: 1.2;
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+      }
+      .panel {
+        background: white;
+        border: 1px solid var(--line);
+        border-radius: 13px;
+        padding: 20px;
+      }
+      .panel h2 {
+        margin: 0 0 10px;
+        letter-spacing: -0.02em;
+        font-size: 21px;
+      }
+      .panel p {
+        color: var(--muted);
+        font-size: 14px;
+      }
+      .timeline {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin: 14px 0;
+      }
+      .stage {
+        padding: 12px;
+        border-radius: 9px;
+        background: #eff4f5;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 14px;
+      }
+      .stage i {
+        background: #d5e3e5;
+        border-radius: 50%;
+        width: 24px;
+        height: 24px;
+        display: grid;
+        place-items: center;
+        font-style: normal;
+        font-size: 12px;
+      }
+      .stage.done i {
+        background: #176e5a;
+        color: #fff;
+      }
+      .stage.current {
+        border: 1px solid #bd8731;
+        background: #fff3db;
+      }
+      .buttons {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 9px;
+        margin: 16px 0;
+      }
+      .buttons button {
+        text-align: left;
+        font-size: 13px;
+        min-height: 42px;
+      }
+      .buttons button.secondary {
+        background: #405e6b;
+      }
+      .buttons button.warning {
+        background: #93612c;
+      }
+      .log {
+        padding: 0;
+        margin: 0;
+        list-style: none;
+        max-height: 360px;
+        overflow: auto;
+      }
+      .log li {
+        border-bottom: 1px solid var(--line);
+        padding: 12px 0;
+      }
+      .log li b {
+        display: block;
+      }
+      .log li small {
+        color: var(--muted);
+      }
+      .log li:first-child b {
+        color: var(--teal);
+      }
+      .receipt {
+        margin-top: 12px;
+        padding: 12px;
+        background: #e9f4ee;
+        border: 1px solid #b3d8c5;
+        border-radius: 9px;
+        font-size: 14px;
+        overflow-wrap: anywhere;
+      }
+      .note {
+        font-size: 12px;
+        color: var(--muted);
+        margin: 20px 0;
+      }
+      .note a {
+        color: var(--teal);
+      }
+      @media (max-width: 700px) {
+        main {
+          padding: 15px;
+        }
+        .hero {
+          padding: 24px;
+        }
+        .layout {
+          grid-template-columns: 1fr;
+        }
+        .tabs {
+          grid-template-columns: 1fr;
+        }
+        .metrics {
+          grid-template-columns: 1fr 1fr;
+        }
+        .metric strong {
+          font-size: 17px;
+        }
+        .buttons {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+      @media (max-width: 380px) {
+        .buttons {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <span>AFHQ · OPEN SOURCE BUILD LAB</span><span>OFFLINE SIMULATION</span>
+      </header>
+      <section class="hero">
+        <div class="kicker">STRIPE + TEMPORAL</div>
+        <h1>
+          Payment confirmed.<br /><span
+            >Fulfillment survives interruption.</span
+          >
+        </h1>
+        <p>
+          Follow a paid order through a durable wait, human approval and
+          idempotent fulfillment queue. Compare three business scenarios without
+          connecting an account or moving money.
+        </p>
+      </section>
+      <div class="tabs" aria-label="Choose scenario">
+        <button data-case="equipment">
+          <b>Equipment rental</b
+          ><small>USD 129 · dispatch approval</small></button
+        ><button data-case="education">
+          <b>Course enrollment</b
+          ><small>USD 79 · automatic access</small></button
+        ><button data-case="services">
+          <b>Professional service</b><small>USD 250 · work authorization</small>
+        </button>
+      </div>
+      <section class="metrics" aria-label="Current state">
+        <div class="metric">
+          <small>Canonical payment</small><strong id="payment">Unpaid</strong>
+        </div>
+        <div class="metric">
+          <small>Approval</small><strong id="approval">Waiting</strong>
+        </div>
+        <div class="metric">
+          <small>Worker</small><strong id="worker">Running</strong>
+        </div>
+        <div class="metric">
+          <small>Fulfillment intents</small><strong id="jobs">0</strong>
+        </div>
+      </section>
+      <div class="layout">
+        <section class="panel">
+          <h2>Order progression</h2>
+          <p id="case-detail"></p>
+          <div class="timeline" id="timeline"></div>
+          <div class="buttons">
+            <button id="pending">Unpaid completion</button
+            ><button id="paid">Confirm payment</button
+            ><button id="approve">Human approves</button
+            ><button id="decline" class="warning">Human declines</button
+            ><button id="stop" class="secondary">Stop worker</button
+            ><button id="restart" class="secondary">Restart worker</button
+            ><button id="retry" class="secondary">
+              Retry committed activity</button
+            ><button id="duplicate" class="secondary">
+              Replay payment event</button
+            ><button id="timeout" class="warning">Advance to deadline</button
+            ><button id="reset" class="secondary">Reset scenario</button>
+          </div>
+        </section>
+        <section class="panel">
+          <h2>Durable history</h2>
+          <p>
+            The newest event appears first. Signals are retained even while the
+            worker is stopped.
+          </p>
+          <ol class="log" id="log" aria-live="polite"></ol>
+          <div class="receipt" id="receipt">
+            No fulfillment intent recorded.
+          </div>
+        </section>
+      </div>
+      <p class="note">
+        The browser simulates workflow state. The companion repository runs the
+        real Temporal TypeScript SDK, a SQLite outbox, and Stripe SDK
+        verification with a local test server.
+        <a
+          href="https://github.com/ms1ny-hue/stripe-temporal-durable-fulfillment"
+          >Source code and runnable tests</a
+        >
+        · <a href="https://agenticfinancehq.com">AFHQ</a>. Independent
+        educational software.
+      </p>
+    </main>
+    <script>
+      (() => {
+        "use strict";
+        const $ = (id) => document.getElementById(id),
+          cases = {
+            equipment: {
+              title: "Cinema camera rental",
+              kind: "Dispatch equipment",
+              requires: true,
+            },
+            education: {
+              title: "Data workshop",
+              kind: "Grant course access",
+              requires: false,
+            },
+            services: {
+              title: "Client implementation",
+              kind: "Open work order",
+              requires: true,
+            },
+          };
+        let name = "equipment",
+          s;
+        function add(title, detail) {
+          s.log.unshift({ title, detail });
+        }
+        function reset() {
+          let c = cases[name];
+          s = {
+            paid: false,
+            approved: c.requires ? null : true,
+            running: true,
+            jobs: 0,
+            seen: new Set(),
+            pending: [],
+            terminal: false,
+            review: "",
+            log: [],
+          };
+          add("Order created", "Waiting for canonical paid state.");
+          render();
+        }
+        function advance() {
+          if (!s.running || s.terminal || !s.paid || s.approved === null)
+            return;
+          if (s.approved === false) {
+            s.terminal = true;
+            s.review = "Declined: operator review";
+            add("Review required", "No fulfillment intent created.");
+            return;
+          }
+          if (!s.jobs) {
+            s.jobs = 1;
+            s.terminal = true;
+            add(
+              "Intent committed",
+              "Unique order ID protects the outbox against activity retries.",
+            );
+          }
+        }
+        function apply(msg) {
+          if (msg === "paid" || msg === "pending") {
+            let id = msg === "paid" ? "evt_paid" : "evt_pending";
+            if (s.seen.has(id)) {
+              add("Duplicate ignored", "Event already recorded.");
+              return;
+            }
+            s.seen.add(id);
+            if (msg === "paid") {
+              s.paid = true;
+              add("Payment observed", "Canonical session verified as paid.");
+            } else add("Unpaid completion", "No fulfillment authorized.");
+          } else if (msg === "approve" || msg === "decline") {
+            if (s.approved !== null) {
+              add("Decision already set", "Ignored later decision.");
+              return;
+            }
+            s.approved = msg === "approve";
+            add(
+              s.approved ? "Approval recorded" : "Declined",
+              "Human decision attached to this order.",
+            );
+          }
+          advance();
+        }
+        function signal(msg) {
+          if (s.terminal && msg !== "paid") {
+            add("Closed workflow", "No change after terminal state.");
+            render();
+            return;
+          }
+          if (!s.running) {
+            s.pending.push(msg);
+            add(
+              "Durable signal queued",
+              "Worker is stopped; message remains in history.",
+            );
+          } else apply(msg);
+          render();
+        }
+        function render() {
+          const c = cases[name];
+          $("case-detail").textContent = c.title + " · " + c.kind;
+          $("payment").textContent = s.paid ? "Paid" : "Unpaid";
+          $("approval").textContent =
+            s.approved === null
+              ? "Waiting"
+              : s.approved
+                ? "Approved"
+                : "Declined";
+          $("worker").textContent = s.running ? "Running" : "Stopped";
+          $("jobs").textContent = String(s.jobs);
+          $("receipt").textContent = s.jobs
+            ? "Queued once: fulfill:" + name + " · " + c.kind
+            : s.review || "No fulfillment intent recorded.";
+          document
+            .querySelectorAll("[data-case]")
+            .forEach((b) =>
+              b.classList.toggle("selected", b.dataset.case === name),
+            );
+          const states = [
+            ["Order stored", true],
+            ["Canonical payment", s.paid],
+            ["Approval gate", s.approved === true],
+            ["Fulfillment intent", s.jobs === 1],
+          ];
+          $("timeline").replaceChildren();
+          states.forEach(([label, ok], i) => {
+            const el = document.createElement("div");
+            el.className = "stage" + (ok ? " done" : "");
+            const n = document.createElement("i");
+            n.textContent = ok ? "✓" : String(i + 1);
+            const t = document.createElement("b");
+            t.textContent = label;
+            el.append(n, t);
+            $("timeline").append(el);
+          });
+          $("log").replaceChildren();
+          for (const e of s.log) {
+            const li = document.createElement("li"),
+              b = document.createElement("b"),
+              p = document.createElement("small");
+            b.textContent = e.title;
+            p.textContent = e.detail;
+            li.append(b, p);
+            $("log").append(li);
+          }
+          $("approve").disabled = s.approved !== null || s.terminal;
+          $("decline").disabled = s.approved !== null || s.terminal;
+          $("stop").disabled = !s.running || s.terminal;
+          $("restart").disabled = s.running;
+          $("retry").disabled = !s.jobs;
+          $("duplicate").disabled =
+            !s.seen.has("evt_paid") && !s.pending.includes("paid");
+          $("timeout").disabled = s.terminal || !s.running;
+          $("paid").disabled = s.paid || s.terminal;
+          $("pending").disabled = s.paid || s.terminal;
+        }
+        for (const b of document.querySelectorAll("[data-case]"))
+          b.onclick = () => {
+            name = b.dataset.case;
+            reset();
+          };
+        for (const id of ["paid", "pending", "approve", "decline"])
+          $(id).onclick = () => signal(id);
+        $("stop").onclick = () => {
+          s.running = false;
+          add("Worker stopped", "History and database state persist.");
+          render();
+        };
+        $("restart").onclick = () => {
+          s.running = true;
+          add(
+            "Replacement worker resumes",
+            "Rebuild state from history; deliver queued signals.",
+          );
+          for (const msg of s.pending.splice(0)) if (!s.terminal) apply(msg);
+          advance();
+          render();
+        };
+        $("retry").onclick = () => {
+          add(
+            "Activity retried",
+            "The same outbox key already exists; intent count remains one.",
+          );
+          render();
+        };
+        $("duplicate").onclick = () => signal("paid");
+        $("timeout").onclick = () => {
+          s.terminal = true;
+          s.review = s.paid
+            ? "Approval deadline: review"
+            : "Payment deadline: review";
+          add(s.review, "No payment reversal or fulfillment is automatic.");
+          render();
+        };
+        $("reset").onclick = reset;
+        reset();
+      })();
+    </script>
+  </body>
+</html>
